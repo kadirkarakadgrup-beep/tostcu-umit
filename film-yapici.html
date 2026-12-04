@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Film Yapıcı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#120a0c;--panel:#1d1114;--line:#3a2428;--gold:#c9a35b;--ink:#f1e9da;--mute:#9a8878;--bordo:#6b1a2c;--err:#e8806f}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;padding:0 0 60px}
+header{padding:28px 18px 18px;border-bottom:1px solid var(--line);background:linear-gradient(180deg,#000 0,var(--bg) 100%)}
+h1{font:600 30px/1.1 Fraunces,Georgia,serif;margin:0;color:var(--gold)}
+header p{margin:6px 0 0;color:var(--mute);font-size:14px}
+main{max-width:720px;margin:0 auto;padding:0 16px}
+section{margin-top:26px}
+h2{font:600 20px Fraunces,Georgia,serif;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit}
+textarea{min-height:90px;resize:vertical}
+textarea.big{min-height:170px}
+input:focus,textarea:focus,select:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:1px}
+button{font:600 15px Figtree,sans-serif;border:0;border-radius:8px;padding:11px 16px;background:var(--gold);color:#1a0d10;cursor:pointer}
+button.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.main{width:100%;padding:14px;font-size:16px;background:var(--bordo);color:var(--ink);border:1px solid var(--gold)}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.row>*{flex:1 1 140px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.scene{border:1px solid var(--gold);border-radius:4px;padding:0;overflow:hidden;background:#000;margin-top:14px}
+.scene .frame{background:#000;display:flex;align-items:center;justify-content:center;min-height:120px;border-bottom:1px solid var(--line)}
+.scene img{width:100%;display:block;max-height:340px;object-fit:contain}
+.scene .body{padding:12px;background:var(--panel)}
+.scene .t{font:600 17px Fraunces,Georgia,serif;margin:0 0 6px}
+.st{font-size:12px;color:var(--mute);margin-top:6px;min-height:18px}
+.st.e{color:var(--err)}
+.note{font-size:13px;color:var(--mute)}
+canvas{display:none}
+video{width:100%;max-height:70vh;background:#000;border-radius:6px;margin-top:10px}
+details{margin-top:14px}
+summary{cursor:pointer;color:var(--gold)}
+.sm{padding:8px 12px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Film Yapıcı</h1>
+  <p>Senaryonu yaz, karakterlerini tanıt; sahneler, görseller ve ses hazırlansın, film indirilsin.</p>
+</header>
+<main>
+
+<section>
+  <h2>1. Bağlantı</h2>
+  <label for="key">Gemini API anahtarı</label>
+  <input id="key" type="password" placeholder="AIza..." autocomplete="off">
+  <p class="note">Anahtar sadece bu telefonun tarayıcısında saklanır, siteye yazılmaz.</p>
+  <details>
+    <summary>Model ayarları</summary>
+    <label for="mText">Yazı modeli</label><input id="mText" value="gemini-2.5-flash">
+    <label for="mImg">Görsel modeli</label><input id="mImg" value="gemini-2.5-flash-image">
+    <label for="mTts">Ses modeli</label><input id="mTts" value="gemini-2.5-flash-preview-tts">
+    <p class="note">Bir model çalışmazsa Google'ın güncel model adını buraya yaz.</p>
+  </details>
+</section>
+
+<section>
+  <h2>2. Karakterler</h2>
+  <div id="chars"></div>
+  <div class="row"><button class="alt" id="addChar">Karakter ekle</button></div>
+  <p class="note">Fotoğraf eklersen görseller o yüze benzemeye çalışır. Her karakter için görünüşü ayrıntılı yaz: yaş, saç, kıyafet.</p>
+</section>
+
+<section>
+  <h2>3. Senaryo</h2>
+  <label for="story">Hikâyeni yaz</label>
+  <textarea id="story" class="big" placeholder="Örn: Ayşe gece geç saatte eski bir pastanenin kapısını açar..."></textarea>
+  <div class="row">
+    <div><label for="nScenes">Sahne sayısı</label>
+      <select id="nScenes"><option>4</option><option selected>6</option><option>8</option><option>10</option></select></div>
+    <div><label for="aspect">Ekran oranı</label>
+      <select id="aspect"><option value="v">Dikey 9:16 (Instagram)</option><option value="h">Yatay 16:9 (sinema)</option></select></div>
+    <div><label for="voice">Anlatıcı sesi</label>
+      <select id="voice"><option value="Kore">Kore – net ve kararlı</option><option value="Aoede">Aoede – hafif ve rahat</option><option value="Leda">Leda – genç</option><option value="Zephyr">Zephyr – parlak</option><option value="Charon">Charon – derin erkek</option><option value="Puck">Puck – canlı erkek</option></select></div>
+  </div>
+  <div class="row"><button class="main" id="split">Sahnelere böl</button></div>
+  <div class="st" id="splitSt"></div>
+</section>
+
+<section id="scenesSec" hidden>
+  <h2>4. Sahneler</h2>
+  <p class="note">Metni ve görsel komutunu istediğin gibi değiştirebilirsin. Görseli beğenmezsen tekrar üret.</p>
+  <div id="scenes"></div>
+  <div class="row"><button class="main" id="genAll">Tüm görselleri ve sesleri üret</button></div>
+  <div class="st" id="allSt"></div>
+</section>
+
+<section id="renderSec" hidden>
+  <h2>5. Film</h2>
+  <div class="row"><button class="main" id="render">Filmi oluştur</button></div>
+  <p class="note">Film, kendi süresi kadar sürede kaydedilir. Bu sırada ekranı kapatma ve sayfadan çıkma.</p>
+  <div class="st" id="renSt"></div>
+  <canvas id="cv"></canvas>
+  <video id="out" controls playsinline hidden></video>
+  <div class="row"><a id="dl" hidden><button>Filmi indir</button></a></div>
+</section>
+
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const state={chars:[],scenes:[]};
+let AC=null;
+function ac(){ if(!AC) AC=new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); return AC; }
+
+// ---------- saklama ----------
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+$('key').value=LS.get('fy_key')||'';
+$('key').addEventListener('change',()=>LS.set('fy_key',$('key').value.trim()));
+['mText','mImg','mTts'].forEach(id=>{const v=LS.get('fy_'+id); if(v) $(id).value=v; $(id).addEventListener('change',()=>LS.set('fy_'+id,$(id).value.trim()));});
+$('story').value=LS.get('fy_story')||'';
+$('story').addEventListener('input',()=>LS.set('fy_story',$('story').value));
+try{ const c=JSON.parse(LS.get('fy_chars')||'[]'); c.forEach(x=>state.chars.push({name:x.name,desc:x.desc,photo:null})); }catch(e){}
+function saveChars(){ LS.set('fy_chars',JSON.stringify(state.chars.map(c=>({name:c.name,desc:c.desc})))); }
+
+// ---------- Gemini ----------
+async function api(model,body,tries=2){
+  const key=$('key').value.trim();
+  if(!key) throw new Error('Önce Gemini API anahtarını gir.');
+  for(let t=0;t<tries;t++){
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const j=await r.json().catch(()=>({}));
+    if(r.ok) return j;
+    const msg=(j.error&&j.error.message)||('Hata '+r.status);
+    if(r.status===429 && t<tries-1){ await sleep(25000); continue; }
+    if(r.status===429) throw new Error('Ücretsiz kota doldu. Biraz bekleyip tekrar dene.');
+    throw new Error(msg);
+  }
+}
+function parts(j){ return (j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts)||[]; }
+function inl(p){ return p.inlineData||p.inline_data; }
+
+// ---------- karakterler ----------
+function drawChars(){
+  const box=$('chars'); box.innerHTML='';
+  state.chars.forEach((c,i)=>{
+    const d=document.createElement('div'); d.className='card';
+    d.innerHTML=`<label>Karakter adı</label><input value="" data-k="name">
+      <label>Görünüşü</label><textarea data-k="desc" placeholder="35 yaşında, kısa siyah saçlı, koyu yeşil palto..."></textarea>
+      <div class="row"><input type="file" accept="image/*" data-k="photo"><button class="alt sm" data-k="del">Sil</button></div>
+      <div class="st" data-k="ps">${c.photo?'Fotoğraf eklendi.':''}</div>`;
+    d.querySelector('[data-k=name]').value=c.name||'';
+    d.querySelector('[data-k=desc]').value=c.desc||'';
+    d.querySelector('[data-k=name]').oninput=e=>{c.name=e.target.value;saveChars();};
+    d.querySelector('[data-k=desc]').oninput=e=>{c.desc=e.target.value;saveChars();};
+    d.querySelector('[data-k=del]').onclick=()=>{state.chars.splice(i,1);saveChars();drawChars();};
+    d.querySelector('[data-k=photo]').onchange=async e=>{
+      const f=e.target.files[0]; if(!f) return;
+      c.photo=await shrink(f,512); d.querySelector('[data-k=ps]').textContent='Fotoğraf eklendi.';
+    };
+    box.appendChild(d);
+  });
+}
+function shrink(file,max){
+  return new Promise((res,rej)=>{
+    const img=new Image(); const u=URL.createObjectURL(file);
+    img.onload=()=>{ const s=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement('canvas'); c.width=Math.round(img.width*s); c.height=Math.round(img.height*s); c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(u); res(c.toDataURL('image/jpeg',.85).split(',')[1]); };
+    img.onerror=()=>rej(new Error('Fotoğraf açılamadı.')); img.src=u;
+  });
+}
+$('addChar').onclick=()=>{state.chars.push({name:'',desc:'',photo:null});drawChars();};
+if(!state.chars.length) state.chars.push({name:'',desc:'',photo:null});
+drawChars();
+
+// ---------- sahnelere bölme ----------
+$('split').onclick=async()=>{
+  const st=$('splitSt'); st.className='st';
+  const story=$('story').value.trim();
+  if(!story){ st.className='st e'; st.textContent='Önce senaryoyu yaz.'; return; }
+  const n=$('nScenes').value;
+  const chars=state.chars.filter(c=>c.name.trim()).map(c=>`- ${c.name}: ${c.desc}`).join('\n')||'(karakter tanımı yok)';
+  $('split').disabled=true; st.textContent='Sahneler hazırlanıyor...';
+  try{
+    const prompt=`Sen bir film yönetmeni ve senaristsin. Aşağıdaki hikâyeyi tam ${n} sahneye böl.
+Karakterler:\n${chars}\n\nHikâye:\n${story}\n\n
+Her sahne için şunları ver:
+- title: kısa Türkçe sahne başlığı
+- narration: Türkçe anlatım ve diyalog metni, sesli okunacak ve alt yazı olacak, 2-4 cümle. Diyalog varsa "Ayşe: ..." diye yazma, anlatıcı sesiyle akıcı anlat.
+- imagePrompt: İngilizce, gerçekçi sinematik kare tarifi: kamera açısı, ışık, mekân, karakterlerin eylemi. Karakterlerin görünüş tarifini her sahnede kelimesi kelimesine tekrar et ki aynı kişi gibi görünsünler. Metin, yazı, logo ve alt yazı içermesin.
+Sadece şu JSON'u döndür: {"scenes":[{"title":"","narration":"","imagePrompt":""}]}`;
+    const j=await api($('mText').value.trim(),{contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}});
+    const txt=parts(j).map(p=>p.text||'').join('').replace(/```json|```/g,'').trim();
+    const data=JSON.parse(txt);
+    state.scenes=(data.scenes||[]).map(s=>({title:s.title||'',narration:s.narration||'',imagePrompt:s.imagePrompt||'',img:null,audio:null}));
+    if(!state.scenes.length) throw new Error('Sahne çıkmadı, tekrar dene.');
+    drawScenes(); st.textContent=state.scenes.length+' sahne hazır.';
+    $('scenesSec').hidden=false; $('renderSec').hidden=false;
+    $('scenesSec').scrollIntoView({behavior:'smooth'});
+  }catch(e){ st.className='st e'; st.textContent=e.message; }
+  $('split').disabled=false;
+};
+
+// ---------- sahne kartları ----------
+function drawScenes(){
+  const box=$('scenes'); box.innerHTML='';
+  state.scenes.forEach((s,i)=>{
+    const d=document.createElement('div'); d.className='scene'; d.id='sc'+i;
+    d.innerHTML=`<div class="frame">${s.imgUrl?`<img src="${s.imgUrl}" alt="">`:'<span class="note">Görsel henüz yok</span>'}</div>
+    <div class="body"><p class="t"></p>
+      <label>Anlatım ve alt yazı</label><textarea data-k="nar"></textarea>
+      <label>Görsel komutu (İngilizce)</label><textarea data-k="ip"></textarea>
+      <div class="row"><button class="sm" data-k="gi">Görsel üret</button><button class="alt sm" data-k="gv">Ses üret</button><button class="alt sm" data-k="up">Kendi görselimi yükle</button></div>
+      <input type="file" accept="image/*" hidden data-k="file">
+      <div class="st" data-k="st">${s.audio?'Ses hazır.':''}</div></div>`;
+    d.querySelector('.t').textContent=(i+1)+'. '+s.title;
+    const nar=d.querySelector('[data-k=nar]'), ip=d.querySelector('[data-k=ip]');
+    nar.value=s.narration; ip.value=s.imagePrompt;
+    nar.oninput=()=>{s.narration=nar.value; s.audio=null;}; ip.oninput=()=>{s.imagePrompt=ip.value;};
+    const st=d.querySelector('[data-k=st]');
+    d.querySelector('[data-k=gi]').onclick=()=>run(st,()=>genImage(i));
+    d.querySelector('[data-k=gv]').onclick=()=>run(st,()=>genVoice(i));
+    const f=d.querySelector('[data-k=file]');
+    d.querySelector('[data-k=up]').onclick=()=>f.click();
+    f.onchange=()=>{ if(f.files[0]) setImage(i,f.files[0]); };
+    box.appendChild(d);
+  });
+}
+async function run(st,fn){ st.className='st'; try{ await fn(st); }catch(e){ st.className='st e'; st.textContent=e.message; } }
+function refreshFrame(i){
+  const s=state.scenes[i]; const fr=document.querySelector('#sc'+i+' .frame');
+  fr.innerHTML=s.imgUrl?`<img src="${s.imgUrl}" alt="">`:'<span class="note">Görsel henüz yok</span>';
+}
+function setImage(i,blobOrUrl){
+  const s=state.scenes[i];
+  const url=typeof blobOrUrl==='string'?blobOrUrl:URL.createObjectURL(blobOrUrl);
+  return new Promise((res,rej)=>{
+    const im=new Image(); im.onload=()=>{ s.img=im; s.imgUrl=url; refreshFrame(i); res(); }; im.onerror=()=>rej(new Error('Görsel açılamadı.')); im.src=url;
+  });
+}
+
+// ---------- görsel üretimi ----------
+async function genImage(i){
+  const s=state.scenes[i]; const st=document.querySelector('#sc'+i+' [data-k=st]');
+  st.textContent='Görsel üretiliyor...';
+  const h=$('aspect').value==='h';
+  const used=state.chars.filter(c=>c.name.trim() && (s.imagePrompt+' '+s.narration).toLowerCase().includes(c.name.trim().toLowerCase()));
+  const look=used.map(c=>`${c.name}: ${c.desc}`).join('; ');
+  const text=`Photorealistic cinematic film still, shot on 35mm, natural lighting, realistic skin and textures, ${h?'wide 16:9 landscape':'tall 9:16 portrait'} framing. No text, no captions, no logos. ${look?'Characters: '+look+'. ':''}Scene: ${s.imagePrompt}`;
+  const ps=[{text}];
+  used.filter(c=>c.photo).slice(0,3).forEach(c=>{ ps.push({text:`Reference photo of ${c.name}, keep this person's face:`}); ps.push({inlineData:{mimeType:'image/jpeg',data:c.photo}}); });
+  const j=await api($('mImg').value.trim(),{contents:[{parts:ps}],generationConfig:{responseModalities:['TEXT','IMAGE']}});
+  const p=parts(j).find(x=>inl(x)&&inl(x).data);
+  if(!p) throw new Error('Görsel çıkmadı (içerik filtresi veya kota). Komutu değiştirip tekrar dene.');
+  const d=inl(p); await setImage(i,`data:${d.mimeType||d.mime_type||'image/png'};base64,${d.data}`);
+  st.textContent='Görsel hazır.';
+}
+
+// ---------- ses üretimi ----------
+function pcmToBuffer(b64){
+  const bin=atob(b64); const n=bin.length>>1; const ctx=ac();
+  const buf=ctx.createBuffer(1,n,24000); const ch=buf.getChannelData(0);
+  for(let k=0;k<n;k++){ let v=bin.charCodeAt(2*k)|(bin.charCodeAt(2*k+1)<<8); if(v>=32768) v-=65536; ch[k]=v/32768; }
+  return buf;
+}
+async function genVoice(i){
+  const s=state.scenes[i]; const st=document.querySelector('#sc'+i+' [data-k=st]');
+  st.textContent='Ses üretiliyor...';
+  const j=await api($('mTts').value.trim(),{contents:[{parts:[{text:s.narration}]}],generationConfig:{responseModalities:['AUDIO'],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:$('voice').value}}}}});
+  const p=parts(j).find(x=>inl(x)&&inl(x).data);
+  if(!p) throw new Error('Ses çıkmadı, tekrar dene.');
+  s.audio=pcmToBuffer(inl(p).data);
+  st.textContent='Ses hazır ('+s.audio.duration.toFixed(1)+' sn).';
+}
+$('genAll').onclick=async()=>{
+  const st=$('allSt'); st.className='st'; $('genAll').disabled=true;
+  try{
+    for(let i=0;i<state.scenes.length;i++){
+      const s=state.scenes[i]; const sst=document.querySelector('#sc'+i+' [data-k=st]');
+      st.textContent=`Sahne ${i+1}/${state.scenes.length} hazırlanıyor...`;
+      if(!s.img) await run(sst,()=>genImage(i));
+      if(!s.audio) await run(sst,()=>genVoice(i));
+    }
+    const miss=state.scenes.filter(s=>!s.img).length;
+    st.className=miss?'st e':'st';
+    st.textContent=miss?miss+' sahnenin görseli eksik. O sahnelerde "Görsel üret"e tekrar bas ya da kendi görselini yükle.':'Hepsi hazır. Filmi oluşturabilirsin.';
+  }catch(e){ st.className='st e'; st.textContent=e.message; }
+  $('genAll').disabled=false;
+};
+
+// ---------- film kaydı ----------
+function wrap(ctx,text,maxW){
+  const words=text.split(/\s+/), lines=[]; let line='';
+  for(const w of words){ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW&&line){lines.push(line);line=w;} else line=t; }
+  if(line) lines.push(line); return lines;
+}
+function chunks(text){
+  const m=text.match(/[^.!?…]+[.!?…]*\s*/g)||[text]; return m.map(x=>x.trim()).filter(Boolean);
+}
+function drawCover(ctx,img,W,H,zoom,px,py){
+  const s=Math.max(W/img.width,H/img.height)*zoom;
+  const w=img.width*s,h=img.height*s;
+  const x=(W-w)/2+px*(w-W)/2, y=(H-h)/2+py*(h-H)/2;
+  ctx.drawImage(img,x,y,w,h);
+}
+function drawSub(ctx,text,W,H){
+  const fs=Math.round(W*(W>H?0.032:0.05));
+  ctx.font=`600 ${fs}px Figtree,system-ui,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='top';
+  const lines=wrap(ctx,text,W*0.86); const lh=fs*1.3; const bh=lines.length*lh+fs*0.8;
+  const y0=H-bh-H*(W>H?0.06:0.12);
+  ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(W*0.04,y0,W*0.92,bh);
+  ctx.fillStyle='#fff';
+  lines.forEach((l,k)=>ctx.fillText(l,W/2,y0+fs*0.4+k*lh));
+}
+$('render').onclick=async()=>{
+  const st=$('renSt'); st.className='st';
+  const miss=state.scenes.findIndex(s=>!s.img);
+  if(miss>=0){ st.className='st e'; st.textContent=`Sahne ${miss+1} için görsel yok.`; return; }
+  const h=$('aspect').value==='h'; const W=h?1280:720, H=h?720:1280;
+  const cv=$('cv'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d');
+  const a=ac(); const dest=a.createMediaStreamDestination();
+  const stream=cv.captureStream(30); dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));
+  const types=['video/mp4;codecs=avc1,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
+  const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+  let rec; try{ rec=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:5000000}:{}); }catch(e){ st.className='st e'; st.textContent='Bu tarayıcı video kaydını desteklemiyor. Chrome kullan.'; return; }
+  const chunksArr=[]; rec.ondataavailable=e=>{ if(e.data.size) chunksArr.push(e.data); };
+  const done=new Promise(r=>rec.onstop=r);
+  $('render').disabled=true; $('out').hidden=true; $('dl').hidden=true;
+  rec.start(500);
+  const total=state.scenes.reduce((t,s)=>t+durOf(s),0); let elapsed=0;
+  for(let i=0;i<state.scenes.length;i++){
+    const s=state.scenes[i]; const dur=durOf(s);
+    if(s.audio){ const src=a.createBufferSource(); src.buffer=s.audio; src.connect(dest); src.start(a.currentTime+0.15); }
+    const cs=chunks(s.narration); const lens=cs.map(c=>c.length); const sum=lens.reduce((x,y)=>x+y,0)||1;
+    const dir=i%2?-1:1; const t0=performance.now();
+    await new Promise(res=>{
+      const tick=()=>{
+        const t=(performance.now()-t0)/1000; if(t>=dur){res();return;}
+        const p=t/dur;
+        ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+        drawCover(ctx,s.img,W,H,1.02+0.14*p,dir*(p-0.5)*0.6,(0.5-p)*0.25);
+        let acc=0,txt=cs[cs.length-1]||'';
+        for(let k=0;k<cs.length;k++){ acc+=lens[k]/sum; if(p<=acc){txt=cs[k];break;} }
+        drawSub(ctx,txt,W,H);
+        if(t<0.4){ ctx.fillStyle=`rgba(0,0,0,${1-t/0.4})`; ctx.fillRect(0,0,W,H); }
+        if(dur-t<0.4){ ctx.fillStyle=`rgba(0,0,0,${1-(dur-t)/0.4})`; ctx.fillRect(0,0,W,H); }
+        st.textContent=`Film kaydediliyor... %${Math.round((elapsed+t)/total*100)}`;
+        requestAnimationFrame(tick);
+      }; tick();
+    });
+    elapsed+=dur;
+  }
+  rec.stop(); await done;
+  const blob=new Blob(chunksArr,{type:rec.mimeType||mime||'video/webm'});
+  const url=URL.createObjectURL(blob); const v=$('out'); v.src=url; v.hidden=false;
+  const ext=(blob.type.includes('mp4'))?'mp4':'webm';
+  const dl=$('dl'); dl.href=url; dl.download='film.'+ext; dl.hidden=false;
+  st.textContent='Film hazır.'; $('render').disabled=false;
+};
+function durOf(s){
+  if(s.audio) return s.audio.duration+0.8;
+  const words=(s.narration||'').split(/\s+/).length; return Math.max(4,words*0.45);
+}
+</script>
+</body>
+</html>
